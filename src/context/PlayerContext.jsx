@@ -4,12 +4,9 @@ import { audioUrl, fetchSurah } from '../lib/quran';
 const PlayerCtx = createContext(null);
 export const usePlayer = () => useContext(PlayerCtx);
 
-const BITRATES = [128, 64, 192];
-
 export function PlayerProvider({ children }) {
   const audioRef = useRef(null);
   const stateRef = useRef({});
-  const bitrateRef = useRef(0);
 
   const [currentSurah, setCurrentSurah] = useState(null);
   const [currentAyahIndex, setCurrentAyahIndex] = useState(0);
@@ -44,7 +41,6 @@ export function PlayerProvider({ children }) {
   const playFromSurah = useCallback((surah, index = 0) => {
     setCurrentSurah(surah);
     setCurrentAyahIndex(index);
-    bitrateRef.current = 0;
     playIndex(index, surah);
   }, [playIndex]);
 
@@ -78,16 +74,6 @@ export function PlayerProvider({ children }) {
     const onPlay = () => setIsPlaying(true);
     const onPause = () => setIsPlaying(false);
     const onError = () => {
-      if (bitrateRef.current < BITRATES.length - 1) {
-        bitrateRef.current += 1;
-        const { currentSurah: s, currentAyahIndex: idx, reciter: r } = stateRef.current;
-        const ayah = s?.ayahs?.[idx];
-        if (ayah) {
-          audio.src = audioUrl(ayah.number, r, BITRATES[bitrateRef.current]);
-          audio.play().catch(() => setIsPlaying(false));
-          return;
-        }
-      }
       setError('Audio is unavailable for this ayah right now. Please try again.');
       setIsPlaying(false);
     };
@@ -124,14 +110,12 @@ export function PlayerProvider({ children }) {
   const nextAyah = useCallback(() => {
     const { currentSurah: s, currentAyahIndex: idx } = stateRef.current;
     if (!s || idx + 1 >= s.ayahs.length) return;
-    bitrateRef.current = 0;
     playIndex(idx + 1, s);
   }, [playIndex]);
 
   const prevAyah = useCallback(() => {
     const { currentSurah: s, currentAyahIndex: idx } = stateRef.current;
     if (!s || idx === 0) return;
-    bitrateRef.current = 0;
     playIndex(idx - 1, s);
   }, [playIndex]);
 
@@ -154,4 +138,4 @@ export function PlayerProvider({ children }) {
   };
 
   return <PlayerCtx.Provider value={value}>{children}</PlayerCtx.Provider>;
-      }
+}
