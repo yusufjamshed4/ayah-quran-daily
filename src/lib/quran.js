@@ -1,5 +1,4 @@
 const API = 'https://api.alquran.cloud/v1';
-const CDN = 'https://cdn.islamic.network/quran/audio';
 const CACHE_KEY = 'ayah_quran_cache_v1';
 const TTL = 24 * 60 * 60 * 1000;
 
@@ -31,6 +30,7 @@ export const RECITERS = [
   { id: 'ar.husary', name: 'Mahmoud Khalil Al-Husary' },
 ];
 
+// EveryAyah audio URL: SSSAAA.mp3 (3-digit surah + 3-digit ayah)
 export function audioUrl(surahNumber, ayahNumber, reciter = 'ar.abdurrahmaansudais') {
   const s = String(surahNumber).padStart(3, '0');
   const a = String(ayahNumber).padStart(3, '0');
@@ -107,4 +107,8 @@ function dailyGlobalNumber(date = new Date()) {
   x = Math.imul(x, 0x27d4eb2d);
   x = x ^ (x >>> 15);
   return (Math.abs(x) % 6236) + 1;
+}
+
+export async function fetchDailyAyah() {
+  return fetchAyah(dailyGlobalNumber());
 }
