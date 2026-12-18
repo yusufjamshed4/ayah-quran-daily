@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+    import { useEffect, useMemo, useState } from 'react';
 import { fetchSurah, fetchSurahList, audioUrl } from '../lib/quran';
 import { Button, Spinner } from '../components/ui';
 
@@ -187,7 +187,7 @@ export default function CreateVideo() {
         setStatus(`Recording Ayah ${ayah.numberInSurah} (${i + 1}/${ayahs.length})…`);
 
         if (audioTrackAdded && audioEl) {
-          audioEl.src = audioUrl(surahNum, ayah.numberInSurah, 'ar.abdurrahmaansudais');
+          audioEl.src = audioUrl(surah.number, ayah.numberInSurah, 'ar.abdurrahmaansudais');
           await new Promise(res => {
             let done = false;
             const finish = () => {
@@ -338,4 +338,4 @@ export default function CreateVideo() {
       </div>
     </div>
   );
-}
+      
