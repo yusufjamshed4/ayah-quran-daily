@@ -1,5 +1,5 @@
 const API = 'https://api.alquran.cloud/v1';
-const CDN = 'https://cdn.mualim.app/quran/audio';
+const CDN = 'https://cdn.islamic.network/quran/audio';
 const CACHE_KEY = 'ayah_quran_cache_v1';
 const TTL = 24 * 60 * 60 * 1000;
 
