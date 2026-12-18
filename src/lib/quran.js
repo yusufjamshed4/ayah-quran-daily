@@ -30,7 +30,6 @@ export const RECITERS = [
   { id: 'ar.husary', name: 'Mahmoud Khalil Al-Husary' },
 ];
 
-// EveryAyah audio URL: SSSAAA.mp3 (3-digit surah + 3-digit ayah)
 export function audioUrl(surahNumber, ayahNumber, reciter = 'ar.abdurrahmaansudais') {
   const s = String(surahNumber).padStart(3, '0');
   const a = String(ayahNumber).padStart(3, '0');
