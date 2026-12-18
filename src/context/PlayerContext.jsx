@@ -34,7 +34,7 @@ export function PlayerProvider({ children }) {
     const ayah = surah.ayahs[index];
     setError('');
     setCurrentAyahIndex(index);
-    audio.src = audioUrl(ayah.number, stateRef.current.reciter, BITRATES[bitrateRef.current]);
+    audio.src = audioUrl(surah.number, ayah.numberInSurah, stateRef.current.reciter);
     audio.play().then(() => setIsPlaying(true)).catch(() => {
       setError('Playback was blocked or the audio could not load. Tap play again.');
       setIsPlaying(false);
