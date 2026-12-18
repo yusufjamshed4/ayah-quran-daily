@@ -33,7 +33,8 @@ export function AuthProvider({ children }) {
 
   const signUp = (email, password, fullName) =>
     supabase.auth.signUp({
-      email, password,
+      email,
+      password,
       options: {
         data: { full_name: fullName },
         emailRedirectTo: `${window.location.origin}/auth/callback`,
