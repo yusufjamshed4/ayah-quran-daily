@@ -31,8 +31,16 @@ export const RECITERS = [
   { id: 'ar.husary', name: 'Mahmoud Khalil Al-Husary' },
 ];
 
-export function audioUrl(globalAyahNumber, reciter = 'ar.abdurrahmaansudais', bitrate = 128) {
-  return `${CDN}/${bitrate}/${reciter}/${globalAyahNumber}.mp3`;
+export function audioUrl(surahNumber, ayahNumber, reciter = 'ar.abdurrahmaansudais') {
+  const s = String(surahNumber).padStart(3, '0');
+  const a = String(ayahNumber).padStart(3, '0');
+  if (reciter === 'ar.abdurrahmaansudais') {
+    return `https://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/${s}${a}.mp3`;
+  }
+  if (reciter === 'ar.alafasy') {
+    return `https://everyayah.com/data/Alafasy_128kbps/${s}${a}.mp3`;
+  }
+  return `https://everyayah.com/data/Husary_128kbps/${s}${a}.mp3`;
 }
 
 export async function fetchSurahList() {
@@ -99,8 +107,4 @@ function dailyGlobalNumber(date = new Date()) {
   x = Math.imul(x, 0x27d4eb2d);
   x = x ^ (x >>> 15);
   return (Math.abs(x) % 6236) + 1;
-}
-
-export async function fetchDailyAyah() {
-  return fetchAyah(dailyGlobalNumber());
 }
