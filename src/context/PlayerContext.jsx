@@ -6,7 +6,9 @@ export const usePlayer = () => useContext(PlayerCtx);
 
 export function PlayerProvider({ children }) {
   const audioRef = useRef(null);
+  const preloadRef = useRef(null);
   const stateRef = useRef({});
+  const playIdRef = useRef(0);
 
   const [currentSurah, setCurrentSurah] = useState(null);
   const [currentAyahIndex, setCurrentAyahIndex] = useState(0);
@@ -24,19 +26,51 @@ export function PlayerProvider({ children }) {
     currentSurah, currentAyahIndex, repeatAyah, repeatSurah, autoPlayNext, reciter,
   };
 
+  const preloadNext = useCallback((surah, index) => {
+    if (!surah?.ayahs) return;
+    const nextIdx = index + 1;
+    if (nextIdx < surah.ayahs.length) {
+      const nextAyah = surah.ayahs[nextIdx];
+      const url = audioUrl(surah.number, nextAyah.numberInSurah, stateRef.current.reciter);
+      if (!preloadRef.current) {
+        preloadRef.current = new Audio();
+        preloadRef.current.preload = 'auto';
+      }
+      preloadRef.current.src = url;
+    } else if (stateRef.current.autoPlayNext && surah.number < 114) {
+      fetchSurah(surah.number + 1).catch(() => {});
+    }
+  }, []);
+
   const playIndex = useCallback((index, surah = stateRef.current.currentSurah) => {
     if (!surah?.ayahs?.[index]) return;
     const audio = audioRef.current;
     if (!audio) return;
+
     const ayah = surah.ayahs[index];
+    const token = ++playIdRef.current;
+
     setError('');
     setCurrentAyahIndex(index);
+    setProgress(0);
+    setDuration(0);
+
     audio.src = audioUrl(surah.number, ayah.numberInSurah, stateRef.current.reciter);
-    audio.play().then(() => setIsPlaying(true)).catch(() => {
-      setError('Playback was blocked or the audio could not load. Tap play again.');
-      setIsPlaying(false);
-    });
-  }, []);
+    const p = audio.play();
+
+    if (p && p.then) {
+      p.then(() => {
+        if (playIdRef.current === token) setIsPlaying(true);
+      }).catch(() => {
+        if (playIdRef.current === token) {
+          setError('Playback blocked. Tap play again.');
+          setIsPlaying(false);
+        }
+      });
+    }
+
+    preloadNext(surah, index);
+  }, [preloadNext]);
 
   const playFromSurah = useCallback((surah, index = 0) => {
     setCurrentSurah(surah);
@@ -45,11 +79,16 @@ export function PlayerProvider({ children }) {
   }, [playIndex]);
 
   const handleEnded = useCallback(() => {
-    const { currentSurah: s, currentAyahIndex: idx, repeatAyah: ra, repeatSurah: rs, autoPlayNext: ap } = stateRef.current;
+    const {
+      currentSurah: s, currentAyahIndex: idx,
+      repeatAyah: ra, repeatSurah: rs, autoPlayNext: ap,
+    } = stateRef.current;
     if (!s) return;
+
     if (ra) { playIndex(idx, s); return; }
     if (idx + 1 < s.ayahs.length) { playIndex(idx + 1, s); return; }
     if (rs) { playIndex(0, s); return; }
+
     if (ap && s.number < 114) {
       fetchSurah(s.number + 1).then(next => {
         setCurrentSurah(next);
@@ -63,8 +102,7 @@ export function PlayerProvider({ children }) {
 
   useEffect(() => {
     const audio = new Audio();
-    audio.preload = 'metadata';
-    audio.crossOrigin = 'anonymous';
+    audio.preload = 'auto';
     audio.volume = volume;
     audioRef.current = audio;
 
@@ -74,12 +112,13 @@ export function PlayerProvider({ children }) {
     const onPlay = () => setIsPlaying(true);
     const onPause = () => setIsPlaying(false);
     const onError = () => {
-      setError('Audio is unavailable for this ayah right now. Please try again.');
+      setError('Audio is unavailable right now. Trying next...');
       setIsPlaying(false);
     };
 
     audio.addEventListener('timeupdate', onTime);
     audio.addEventListener('loadedmetadata', onMeta);
+    audio.addEventListener('durationchange', onMeta);
     audio.addEventListener('ended', onEnd);
     audio.addEventListener('play', onPlay);
     audio.addEventListener('pause', onPause);
@@ -89,6 +128,7 @@ export function PlayerProvider({ children }) {
       audio.pause();
       audio.removeEventListener('timeupdate', onTime);
       audio.removeEventListener('loadedmetadata', onMeta);
+      audio.removeEventListener('durationchange', onMeta);
       audio.removeEventListener('ended', onEnd);
       audio.removeEventListener('play', onPlay);
       audio.removeEventListener('pause', onPause);
@@ -98,10 +138,9 @@ export function PlayerProvider({ children }) {
 
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio) return;
-    if (!stateRef.current.currentSurah) return;
+    if (!audio || !stateRef.current.currentSurah) return;
     if (audio.paused) {
-      audio.play().then(() => setIsPlaying(true)).catch(() => setError('Tap play again to start audio.'));
+      audio.play().then(() => setIsPlaying(true)).catch(() => setError('Tap play again to start.'));
     } else {
       audio.pause();
     }
@@ -121,7 +160,10 @@ export function PlayerProvider({ children }) {
 
   const seek = useCallback((t) => {
     const audio = audioRef.current;
-    if (audio && Number.isFinite(t)) { audio.currentTime = t; setProgress(t); }
+    if (audio && Number.isFinite(t)) {
+      audio.currentTime = t;
+      setProgress(t);
+    }
   }, []);
 
   const changeVolume = useCallback((v) => {
